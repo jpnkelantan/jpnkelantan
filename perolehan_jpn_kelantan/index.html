@@ -48,7 +48,7 @@
                     }
                 }
             }
-        }
+        };
     </script>
     
     <!-- Google Fonts: Poppins -->
@@ -59,6 +59,10 @@
 
     <!-- SheetJS for Excel/CSV Parsing -->
     <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+
+    <!-- jsPDF for PDF Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
 
     <style>
         body {
@@ -292,14 +296,14 @@
                             </div>
                             
                             <!-- Filters & Search Input -->
-                            <div class="flex flex-col md:flex-row items-stretch md:items-center gap-3 w-full xl:w-auto">
-                                <!-- Checkbox Filters (Scrollable horizontally on mobile) -->
-                                <div class="flex items-center gap-2 overflow-x-auto hide-scrollbar pb-1 md:pb-0">
+                            <div class="flex flex-col xl:flex-row items-stretch xl:items-center gap-3 w-full xl:w-auto">
+                                <!-- Checkbox Filters -->
+                                <div class="flex items-center gap-2 flex-wrap pb-1 xl:pb-0 z-30">
                                     <div class="relative filter-container">
                                         <button onclick="toggleDropdown('dropdown-ruang')" class="bg-cardbg border border-borderlight text-textsec text-xs sm:text-sm font-medium rounded-lg px-3 sm:px-4 py-2 flex items-center justify-between whitespace-nowrap hover:bg-lightbg transition-all shadow-sm">
                                             <span>Ruang/Bilik</span> <i data-lucide="chevron-down" class="w-3 h-3 sm:w-4 sm:h-4 ml-2"></i>
                                         </button>
-                                        <div id="dropdown-ruang" class="dropdown-menu hidden absolute z-20 w-56 bg-cardbg border border-borderlight shadow-xl rounded-lg mt-1 left-0 max-h-64 overflow-y-auto p-1.5">
+                                        <div id="dropdown-ruang" class="dropdown-menu hidden absolute z-50 w-56 bg-cardbg border border-borderlight shadow-xl rounded-lg mt-1 left-0 max-h-64 overflow-y-auto p-1.5">
                                             <div id="dropdown-ruang-list" class="flex flex-col gap-1"></div>
                                         </div>
                                     </div>
@@ -308,7 +312,7 @@
                                         <button onclick="toggleDropdown('dropdown-kategori')" class="bg-cardbg border border-borderlight text-textsec text-xs sm:text-sm font-medium rounded-lg px-3 sm:px-4 py-2 flex items-center justify-between whitespace-nowrap hover:bg-lightbg transition-all shadow-sm">
                                             <span>Kategori</span> <i data-lucide="chevron-down" class="w-3 h-3 sm:w-4 sm:h-4 ml-2"></i>
                                         </button>
-                                        <div id="dropdown-kategori" class="dropdown-menu hidden absolute z-20 w-56 bg-cardbg border border-borderlight shadow-xl rounded-lg mt-1 left-0 max-h-64 overflow-y-auto p-1.5">
+                                        <div id="dropdown-kategori" class="dropdown-menu hidden absolute z-50 w-56 bg-cardbg border border-borderlight shadow-xl rounded-lg mt-1 left-0 max-h-64 overflow-y-auto p-1.5">
                                             <div id="dropdown-kategori-list" class="flex flex-col gap-1"></div>
                                         </div>
                                     </div>
@@ -317,18 +321,41 @@
                                         <button onclick="toggleDropdown('dropdown-jenis')" class="bg-cardbg border border-borderlight text-textsec text-xs sm:text-sm font-medium rounded-lg px-3 sm:px-4 py-2 flex items-center justify-between whitespace-nowrap hover:bg-lightbg transition-all shadow-sm">
                                             <span>Jenis</span> <i data-lucide="chevron-down" class="w-3 h-3 sm:w-4 sm:h-4 ml-2"></i>
                                         </button>
-                                        <div id="dropdown-jenis" class="dropdown-menu hidden absolute z-20 w-64 bg-cardbg border border-borderlight shadow-xl rounded-lg mt-1 right-0 sm:left-auto max-h-64 overflow-y-auto p-1.5">
+                                        <div id="dropdown-jenis" class="dropdown-menu hidden absolute z-50 w-64 bg-cardbg border border-borderlight shadow-xl rounded-lg mt-1 right-0 sm:left-auto max-h-64 overflow-y-auto p-1.5">
                                             <div id="dropdown-jenis-list" class="flex flex-col gap-1"></div>
                                         </div>
                                     </div>
                                 </div>
 
-                                <!-- Search Box -->
-                                <div class="relative w-full md:w-64 xl:w-72">
-                                    <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
-                                        <i data-lucide="search" class="w-4 h-4 text-textsec"></i>
+                                <!-- Search & Export Wrapper -->
+                                <div class="flex flex-row items-center gap-2 w-full xl:w-auto">
+                                    <!-- Search Box -->
+                                    <div class="relative w-full md:w-64 xl:w-72">
+                                        <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                                            <i data-lucide="search" class="w-4 h-4 text-textsec"></i>
+                                        </div>
+                                        <input type="text" id="search-input" oninput="handleSearch(this.value)" class="bg-cardbg border border-borderlight text-textdark text-xs sm:text-sm font-medium rounded-lg focus:ring-1 focus:ring-navy focus:border-navy block w-full pl-9 p-2 sm:p-2.5 outline-none transition-all shadow-sm" placeholder="Cari data (cth: meja)...">
                                     </div>
-                                    <input type="text" id="search-input" oninput="handleSearch(this.value)" class="bg-cardbg border border-borderlight text-textdark text-xs sm:text-sm font-medium rounded-lg focus:ring-1 focus:ring-navy focus:border-navy block w-full pl-9 p-2 sm:p-2.5 outline-none transition-all shadow-sm" placeholder="Cari data (cth: meja)...">
+
+                                    <!-- Export Dropdown -->
+                                    <div class="relative filter-container shrink-0">
+                                        <button onclick="toggleDropdown('dropdown-export')" class="bg-navy text-white text-xs sm:text-sm font-medium rounded-lg px-3 sm:px-4 py-2 sm:py-2.5 flex items-center justify-center hover:bg-navy/90 transition-all shadow-sm gap-2 h-full">
+                                            <i data-lucide="download" class="w-4 h-4"></i> <span class="hidden sm:inline">Muat Turun</span>
+                                        </button>
+                                        <div id="dropdown-export" class="dropdown-menu hidden absolute z-50 w-44 bg-cardbg border border-borderlight shadow-xl rounded-lg mt-1 right-0 max-h-64 overflow-y-auto p-1.5">
+                                            <div class="flex flex-col gap-1">
+                                                <button onclick="exportData('excel')" class="flex items-center gap-2 p-2 hover:bg-lightbg rounded-md text-xs sm:text-sm font-medium text-textdark text-left w-full transition-colors">
+                                                    <i data-lucide="file-spreadsheet" class="w-4 h-4 text-green-600"></i> Excel (.xlsx)
+                                                </button>
+                                                <button onclick="exportData('csv')" class="flex items-center gap-2 p-2 hover:bg-lightbg rounded-md text-xs sm:text-sm font-medium text-textdark text-left w-full transition-colors">
+                                                    <i data-lucide="file-text" class="w-4 h-4 text-blue-600"></i> CSV (.csv)
+                                                </button>
+                                                <button onclick="exportData('pdf')" class="flex items-center gap-2 p-2 hover:bg-lightbg rounded-md text-xs sm:text-sm font-medium text-textdark text-left w-full transition-colors">
+                                                    <i data-lucide="file-digit" class="w-4 h-4 text-red-600"></i> PDF (.pdf)
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -574,6 +601,7 @@
         // Global State
         let inventoryData = [];
         let currentBaseData = []; 
+        let currentFilteredData = [];
         let currentSchoolType = 'all'; 
         let currentBlok = 'ALL'; 
         let searchQuery = ''; 
@@ -609,14 +637,10 @@
 
         function handlePublicLogin() {
             currentUserRole = 'guest';
-            
             document.getElementById('view-login').classList.add('hidden');
             document.getElementById('app-wrapper').classList.remove('hidden');
             document.getElementById('app-wrapper').classList.add('flex');
-            
-            // Sembunyikan tab tambah item
             document.getElementById('nav-add-item').style.display = 'none';
-            
             showToast('Log masuk sebagai Awam. Paparan sahaja dibenarkan.', 'success');
             switchTab('dashboard');
         }
@@ -631,26 +655,18 @@
             btnLogin.disabled = true;
             lucide.createIcons();
 
-            // Simulate slight delay for professional feel
             setTimeout(() => {
                 if (idInput === 'adminjpnk' && passInput === 'adminjpnk123#') {
                     currentUserRole = 'admin';
-                    
-                    // Berjaya Login
                     document.getElementById('view-login').classList.add('hidden');
                     document.getElementById('app-wrapper').classList.remove('hidden');
                     document.getElementById('app-wrapper').classList.add('flex');
-                    
-                    // Tunjukkan tab tambah item untuk admin
                     document.getElementById('nav-add-item').style.display = 'flex';
-                    
                     showToast('Log masuk Admin berjaya. Akses penuh diberikan.', 'success');
-                    
                     document.getElementById('login-id').value = '';
                     document.getElementById('login-pass').value = '';
                     switchTab('dashboard');
                 } else {
-                    // Gagal Login
                     showToast('ID Pengguna atau Kata Laluan tidak sah.', 'error');
                 }
                 
@@ -661,26 +677,18 @@
         }
 
         window.handleLogout = function() {
-            // Reset peranan pengguna
             currentUserRole = 'guest';
-            
-            // Sembunyikan sistem, tunjukkan skrin log masuk
             document.getElementById('app-wrapper').classList.add('hidden');
             document.getElementById('app-wrapper').classList.remove('flex');
             document.getElementById('view-login').classList.remove('hidden');
-            
-            // Kembalikan ke tab asal supaya pengguna seterusnya tak nampak tab lain
             document.getElementById('nav-add-item').style.display = 'none';
             switchTab('dashboard');
-            
-            // Reset form login admin jika ia terbuka
             document.getElementById('public-login-section').classList.remove('hidden');
             document.getElementById('form-login').classList.add('hidden');
             document.getElementById('login-id').value = '';
             document.getElementById('login-pass').value = '';
-            
             showToast('Berjaya log keluar. Terima kasih.', 'success');
-        }
+        };
 
         // ==========================================
         // URL WEB APP GOOGLE APPS SCRIPT ANDA DI SINI
@@ -706,12 +714,11 @@
             const content = document.getElementById('success-modal-content');
             modal.classList.remove('hidden');
             
-            // Trigger reflow for animation
             void modal.offsetWidth;
             content.classList.remove('scale-95', 'opacity-0');
             content.classList.add('scale-100', 'opacity-100');
             lucide.createIcons();
-        }
+        };
 
         window.closeSuccessModal = function() {
             const modal = document.getElementById('success-modal');
@@ -721,7 +728,7 @@
             setTimeout(() => {
                 modal.classList.add('hidden');
             }, 300);
-        }
+        };
 
         window.resetAddWizard = function() {
             document.getElementById('form-manual').reset();
@@ -730,9 +737,9 @@
             document.getElementById('upload-status').classList.add('hidden');
             document.getElementById('file-upload').value = '';
 
-            document.getElementById('input-kategori').innerHTML = '<option value="">Pilih Kategori...</option>';
-            document.getElementById('input-blok').innerHTML = '<option value="">Pilih Blok...</option>';
-            document.getElementById('input-ruang').innerHTML = '<option value="">Pilih Ruang/Bilik...</option>';
+            document.getElementById('input-kategori').innerHTML = `<option value="">Pilih Kategori...</option>`;
+            document.getElementById('input-blok').innerHTML = `<option value="">Pilih Blok...</option>`;
+            document.getElementById('input-ruang').innerHTML = `<option value="">Pilih Ruang/Bilik...</option>`;
 
             document.querySelectorAll('input[name="addSchoolType"]').forEach(r => r.checked = false);
             document.querySelectorAll('input[name="addMethod"]').forEach(r => r.checked = false);
@@ -743,7 +750,7 @@
 
             addSelectedSchool = null;
             addSelectedMethod = null;
-        }
+        };
 
         function showToast(message, type = 'success') {
             const container = document.getElementById('toast-container');
@@ -795,11 +802,11 @@
             let row = [];
             let inQuotes = false;
             let val = "";
-            csvText = csvText.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+            const cleanText = csvText.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
 
-            for (let i = 0; i < csvText.length; i++) {
-                let char = csvText[i];
-                let nextChar = csvText[i+1];
+            for (let i = 0; i < cleanText.length; i++) {
+                let char = cleanText[i];
+                let nextChar = cleanText[i+1];
 
                 if (char === '"' && inQuotes && nextChar === '"') {
                     val += '"';
@@ -911,7 +918,7 @@
             addSelectedSchool = school;
             document.getElementById('add-step-2').classList.remove('hidden');
             if(addSelectedMethod) handleAddStep2(addSelectedMethod);
-        }
+        };
 
         window.handleAddStep2 = function(method) {
             addSelectedMethod = method;
@@ -926,7 +933,7 @@
                 viewSingle.classList.add('hidden');
                 viewBulk.classList.remove('hidden');
             }
-        }
+        };
 
         function populateAddDropdowns() {
             if(!addSelectedSchool) return;
@@ -940,17 +947,17 @@
             const selBlok = document.getElementById('input-blok');
             const selRuang = document.getElementById('input-ruang');
 
-            selKat.innerHTML = '<option value="">Pilih Kategori...</option>' + cats.map(c => `<option value="${c}">${c}</option>`).join('');
-            selBlok.innerHTML = '<option value="">Pilih Blok...</option>' + bloks.map(b => `<option value="${b}">${b}</option>`).join('');
-            selRuang.innerHTML = '<option value="">Pilih Ruang/Bilik...</option>' + ruangs.map(r => `<option value="${r}">${r}</option>`).join('');
+            selKat.innerHTML = `<option value="">Pilih Kategori...</option>` + cats.map(c => `<option value="${c}">${c}</option>`).join('');
+            selBlok.innerHTML = `<option value="">Pilih Blok...</option>` + bloks.map(b => `<option value="${b}">${b}</option>`).join('');
+            selRuang.innerHTML = `<option value="">Pilih Ruang/Bilik...</option>` + ruangs.map(r => `<option value="${r}">${r}</option>`).join('');
         }
 
-        function calculateTotal() {
+        window.calculateTotal = function() {
             const qty = parseFloat(document.getElementById('input-kuantiti').value) || 0;
             const price = parseFloat(document.getElementById('input-harga').value) || 0;
             const total = qty * price;
             document.getElementById('input-jumlah').value = total.toFixed(2);
-        }
+        };
 
         async function saveToGoogleSheet(action, schoolType, payloadData) {
             if(!APPS_SCRIPT_URL || APPS_SCRIPT_URL === "LETAK_URL_WEB_APP_DI_SINI_SELEPAS_DEPLOY") {
@@ -978,7 +985,7 @@
             }
         }
 
-        async function handleManualSubmit(e) {
+        window.handleManualSubmit = async function(e) {
             e.preventDefault();
             if(!addSelectedSchool) {
                 showToast('Sila pilih sekolah terlebih dahulu.', 'error');
@@ -1001,7 +1008,15 @@
             const jumlah = kuantiti * hargaSeunit;
 
             const newItem = {
-                kategori, blok, ruang, jenisItem, spesifikasi, kuantiti, hargaSeunit, jumlah, schoolType: addSelectedSchool
+                kategori: kategori, 
+                blok: blok, 
+                ruang: ruang, 
+                jenisItem: jenisItem, 
+                spesifikasi: spesifikasi, 
+                kuantiti: kuantiti, 
+                hargaSeunit: hargaSeunit, 
+                jumlah: jumlah, 
+                schoolType: addSelectedSchool
             };
 
             const success = await saveToGoogleSheet('single', addSelectedSchool, newItem);
@@ -1017,7 +1032,7 @@
             submitBtn.innerHTML = originalBtnHtml;
             submitBtn.disabled = false;
             lucide.createIcons();
-        }
+        };
 
         window.toggleBulkTab = function(type) {
             const btnUpload = document.getElementById('tab-btn-upload');
@@ -1036,7 +1051,7 @@
                 areaPaste.classList.remove('hidden');
                 areaUpload.classList.add('hidden');
             }
-        }
+        };
 
         window.handlePastedData = async function() {
             const pasteData = document.getElementById('paste-input').value.trim();
@@ -1097,7 +1112,7 @@
             processBtn.innerHTML = originalBtnHtml;
             processBtn.disabled = false;
             lucide.createIcons();
-        }
+        };
 
         window.handleFileUpload = function(e) {
             const file = e.target.files[0];
@@ -1155,7 +1170,8 @@
                     saveToGoogleSheet('bulk', addSelectedSchool, bulkItems).then(success => {
                         if(success) {
                             inventoryData.push(...bulkItems);
-                            showSuccessModal(`Berjaya upload dan simpan ${bulkItems.length} item ke dalam pangkalan data (${addSelectedSchool === 'menengah' ? 'Sekolah Menengah' : 'Sekolah Rendah'})!`);
+                            const schoolName = addSelectedSchool === 'menengah' ? 'Sekolah Menengah' : 'Sekolah Rendah';
+                            showSuccessModal(`Berjaya upload dan simpan ${bulkItems.length} item ke dalam pangkalan data (${schoolName})!`);
                             resetAddWizard();
                         } else {
                             throw new Error("Gagal menyimpan ke pangkalan data Google Sheet.");
@@ -1181,7 +1197,7 @@
             };
             
             reader.readAsBinaryString(file);
-        }
+        };
 
         // ================= DASHBOARD FUNCTIONS =================
         window.setSchoolType = function(type) {
@@ -1200,22 +1216,23 @@
             document.getElementById('subtitle-text').textContent = subtitles[type];
 
             updateDashboard();
-        }
+        };
 
         window.setBlok = function(blok) {
             currentBlok = blok;
             resetFilters(); 
 
             document.querySelectorAll('.summary-card').forEach(card => card.classList.remove('card-active'));
-            document.getElementById(`card-${blok.replace(/[^a-zA-Z0-9]/g, '')}`).classList.add('card-active');
+            const safeId = blok.replace(/[^a-zA-Z0-9]/g, '');
+            document.getElementById(`card-${safeId}`).classList.add('card-active');
 
             updateDashboard(false); 
-        }
+        };
 
         window.handleSearch = function(query) {
             searchQuery = query.toLowerCase().trim();
             renderTable();
-        }
+        };
 
         window.toggleDropdown = function(id) {
             const target = document.getElementById(id);
@@ -1223,7 +1240,7 @@
             
             document.querySelectorAll('.dropdown-menu').forEach(el => el.classList.add('hidden'));
             if (isHidden) target.classList.remove('hidden');
-        }
+        };
 
         document.addEventListener('click', (e) => {
             if (!e.target.closest('.filter-container')) {
@@ -1238,7 +1255,7 @@
                 filterState[type].delete(value);
             }
             renderTable();
-        }
+        };
 
         function resetFilters() {
             filterState.ruang.clear();
@@ -1254,20 +1271,22 @@
             container.innerHTML = '';
             
             if(uniqueValues.length === 0) {
-                container.innerHTML = '<div class="text-xs text-textsec p-2 text-center font-medium">Tiada pilihan</div>';
+                container.innerHTML = `<div class="text-xs text-textsec p-2 text-center font-medium">Tiada pilihan</div>`;
                 return;
             }
 
+            let htmlString = "";
             uniqueValues.forEach(val => {
                 const isChecked = filterState[type].has(val) ? 'checked' : '';
                 const safeVal = val.replace(/'/g, "\\'");
-                container.innerHTML += `
+                htmlString += `
                     <label class="flex items-start gap-2.5 p-2 hover:bg-lightbg rounded-md cursor-pointer text-xs sm:text-sm font-medium text-textdark transition-colors">
-                        <input type="checkbox" value="${val}" ${isChecked} onchange="toggleFilterState('${type}', '${safeVal}', this.checked)" class="mt-0.5 rounded-sm border-borderlight text-navy focus:ring-navy cursor-pointer">
+                        <input type="checkbox" value="${val.replace(/"/g, '&quot;')}" ${isChecked} onchange="toggleFilterState('${type}', '${safeVal}', this.checked)" class="mt-0.5 rounded-sm border-borderlight text-navy focus:ring-navy cursor-pointer">
                         <span class="break-words leading-tight mt-0.5">${val}</span>
                     </label>
                 `;
             });
+            container.innerHTML = htmlString;
         }
 
         function updateDashboard(updateCards = true) {
@@ -1317,9 +1336,8 @@
 
         function renderCardsOverview(totalItems, totalVal, stats) {
             const container = document.getElementById('cards-container');
-            container.innerHTML = '';
-
-            const allCardHTML = `
+            
+            container.innerHTML = `
                 <div onclick="setSchoolType('all')" class="summary-card card-active bg-cardbg rounded-[14px] border border-borderlight p-4 sm:p-5 cursor-pointer hover:shadow-soft-hover shadow-soft transition-all duration-300 group flex flex-col justify-between h-full">
                     <div class="flex justify-between items-start mb-4 sm:mb-6">
                         <div>
@@ -1335,10 +1353,7 @@
                         <span class="text-textsec font-medium text-[9px] sm:text-[11px] uppercase tracking-wider">Item (Baris)</span>
                     </div>
                 </div>
-            `;
-            container.insertAdjacentHTML('beforeend', allCardHTML);
-
-            const menengahCardHTML = `
+                
                 <div onclick="setSchoolType('menengah')" class="summary-card bg-cardbg rounded-[14px] border border-borderlight p-4 sm:p-5 cursor-pointer hover:shadow-soft-hover shadow-soft transition-all duration-300 group flex flex-col justify-between h-full">
                     <div class="flex justify-between items-start mb-4 sm:mb-6">
                         <div>
@@ -1354,10 +1369,7 @@
                         <span class="text-textsec font-medium text-[9px] sm:text-[11px] uppercase tracking-wider">Item (Baris)</span>
                     </div>
                 </div>
-            `;
-            container.insertAdjacentHTML('beforeend', menengahCardHTML);
-
-            const rendahCardHTML = `
+                
                 <div onclick="setSchoolType('rendah')" class="summary-card bg-cardbg rounded-[14px] border border-borderlight p-4 sm:p-5 cursor-pointer hover:shadow-soft-hover shadow-soft transition-all duration-300 group flex flex-col justify-between h-full">
                     <div class="flex justify-between items-start mb-4 sm:mb-6">
                         <div>
@@ -1374,16 +1386,14 @@
                     </div>
                 </div>
             `;
-            container.insertAdjacentHTML('beforeend', rendahCardHTML);
 
             lucide.createIcons();
         }
 
         function renderCardsBlok(totalItems, totalVal, blokSums) {
             const container = document.getElementById('cards-container');
-            container.innerHTML = '';
-
-            const allCardHTML = `
+            
+            let htmlString = `
                 <div id="card-ALL" onclick="setBlok('ALL')" class="summary-card ${currentBlok === 'ALL' ? 'card-active' : ''} bg-cardbg rounded-[14px] border border-borderlight p-4 sm:p-5 cursor-pointer hover:shadow-soft-hover shadow-soft transition-all duration-300 group flex flex-col justify-between h-full">
                     <div class="flex justify-between items-start mb-4 sm:mb-6">
                         <div>
@@ -1400,7 +1410,6 @@
                     </div>
                 </div>
             `;
-            container.insertAdjacentHTML('beforeend', allCardHTML);
 
             const sortedBloks = Object.keys(blokSums).sort((a, b) => a.localeCompare(b));
 
@@ -1408,7 +1417,7 @@
                 const safeId = blok.replace(/[^a-zA-Z0-9]/g, '');
                 const isActive = currentBlok === blok ? 'card-active' : '';
                 
-                const cardHTML = `
+                htmlString += `
                     <div id="card-${safeId}" onclick="setBlok('${blok}')" class="summary-card ${isActive} bg-cardbg rounded-[14px] border border-borderlight p-4 sm:p-5 cursor-pointer hover:shadow-soft-hover shadow-soft transition-all duration-300 group flex flex-col justify-between h-full">
                         <div class="flex justify-between items-start mb-4 sm:mb-6">
                             <div>
@@ -1425,9 +1434,9 @@
                         </div>
                     </div>
                 `;
-                container.insertAdjacentHTML('beforeend', cardHTML);
             });
-
+            
+            container.innerHTML = htmlString;
             lucide.createIcons();
         }
 
@@ -1479,6 +1488,7 @@
                 emptyState.classList.remove('hidden');
                 emptyState.classList.add('flex');
                 tfoot.classList.add('hidden');
+                currentFilteredData = [];
                 return;
             } else {
                 tbody.parentElement.classList.remove('hidden');
@@ -1486,6 +1496,8 @@
                 emptyState.classList.remove('flex');
                 tfoot.classList.remove('hidden');
             }
+
+            currentFilteredData = tableData;
 
             const groupedData = {};
             tableData.forEach(item => {
@@ -1509,8 +1521,7 @@
                     <td colspan="7" class="px-4 sm:px-6 py-2.5 sm:py-3.5">
                         <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1.5 sm:gap-3">
                             <div class="font-semibold text-textdark flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-[13px] tracking-wide uppercase">
-                                <i data-lucide="chevron-right" class="w-3 h-3 sm:w-4 sm:h-4 text-textsec"></i>
-                                RUANG / BILIK: <span class="text-navy">${ruang}</span>
+                                <i data-lucide="chevron-right" class="w-3 h-3 sm:w-4 sm:h-4 text-textsec"></i> RUANG / BILIK: <span class="text-navy">${ruang}</span>
                             </div>
                             <div class="flex items-center gap-3 sm:gap-4 text-[10px] sm:text-xs font-medium text-textsec pl-4 sm:pl-0">
                                 <span>Item: <strong class="text-textdark">${formatNumber(subTotalQty)}</strong></span>
@@ -1528,18 +1539,19 @@
 
                     const tr = document.createElement('tr');
                     tr.className = "hover:bg-[#F9FAFB] transition-colors group";
+                    
+                    let schoolBadge = currentSchoolType === 'all' ? `<div class="text-[8px] sm:text-[9px] font-semibold inline-block text-textsec uppercase tracking-widest mt-1">${item.schoolType}</div>` : '';
+                    
                     tr.innerHTML = `
                         <td class="px-4 sm:px-6 py-3 sm:py-4 text-textsec font-medium text-[10px] sm:text-xs">${globalIndex++}</td>
-                        <td class="px-4 sm:px-6 py-3 sm:py-4">
-                            <div class="mb-1">${getCategoryBadge(item.kategori)}</div>
-                            ${currentSchoolType === 'all' ? `<div class="text-[8px] sm:text-[9px] font-semibold inline-block text-textsec uppercase tracking-widest mt-1">${item.schoolType}</div>` : ''}
-                        </td>
+                        <td class="px-4 sm:px-6 py-3 sm:py-4"><div class="mb-1">${getCategoryBadge(item.kategori)}</div>${schoolBadge}</td>
                         <td class="px-4 sm:px-6 py-3 sm:py-4 text-textdark font-medium">${item.jenisItem}</td>
                         <td class="px-4 sm:px-6 py-3 sm:py-4 text-textsec text-[10px] sm:text-xs max-w-[150px] sm:max-w-[200px] truncate" title="${item.spesifikasi || '-'}">${item.spesifikasi || '-'}</td>
                         <td class="px-4 sm:px-6 py-3 sm:py-4 text-right font-medium text-textdark">${formatNumber(item.kuantiti)}</td>
                         <td class="px-4 sm:px-6 py-3 sm:py-4 text-right text-textsec">${formatRM(item.hargaSeunit)}</td>
                         <td class="px-4 sm:px-6 py-3 sm:py-4 text-right font-semibold text-textdark">${formatRM(item.jumlah)}</td>
                     `;
+                    
                     tbody.appendChild(tr);
                 });
             });
@@ -1549,6 +1561,102 @@
 
             lucide.createIcons();
         }
+
+        // ================= FUNGSI EKSPORT (MUAT TURUN) =================
+        window.exportData = function(format) {
+            toggleDropdown('dropdown-export'); 
+            
+            if (currentFilteredData.length === 0) {
+                showToast('Tiada data untuk dimuat turun.', 'error');
+                return;
+            }
+
+            showToast(`Menyediakan fail ${format.toUpperCase()}...`, 'success');
+
+            let sumQty = 0;
+            let sumTotal = 0;
+
+            const exportRows = currentFilteredData.map((item, index) => {
+                sumQty += item.kuantiti;
+                sumTotal += item.jumlah;
+
+                return {
+                    "Bil": index + 1,
+                    "Sekolah": item.schoolType === 'menengah' ? 'Sekolah Menengah' : (item.schoolType === 'rendah' ? 'Sekolah Rendah' : item.schoolType),
+                    "Kategori": item.kategori,
+                    "Blok": item.blok,
+                    "Ruang / Bilik": item.ruang,
+                    "Jenis Item": item.jenisItem,
+                    "Spesifikasi Teknikal": item.spesifikasi || '-',
+                    "Kuantiti": item.kuantiti,
+                    "Harga Seunit (RM)": item.hargaSeunit,
+                    "Jumlah (RM)": item.jumlah
+                };
+            });
+
+            // Tambah baris JUMLAH BESAR di bawah sekali
+            exportRows.push({
+                "Bil": "",
+                "Sekolah": "",
+                "Kategori": "",
+                "Blok": "",
+                "Ruang / Bilik": "",
+                "Jenis Item": "",
+                "Spesifikasi Teknikal": "JUMLAH BESAR:",
+                "Kuantiti": sumQty,
+                "Harga Seunit (RM)": "",
+                "Jumlah (RM)": sumTotal
+            });
+
+            const dateStr = new Date().toISOString().slice(0,10);
+            const fileName = `Senarai_Perabot_${currentSchoolType}_Blok-${currentBlok}_${dateStr}`;
+
+            if (format === 'excel' || format === 'csv') {
+                const worksheet = XLSX.utils.json_to_sheet(exportRows);
+                const workbook = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(workbook, worksheet, "Data Perabot");
+                
+                if (format === 'excel') {
+                    XLSX.writeFile(workbook, `${fileName}.xlsx`);
+                } else {
+                    XLSX.writeFile(workbook, `${fileName}.csv`);
+                }
+            } 
+            else if (format === 'pdf') {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF('landscape'); 
+                
+                doc.text("Senarai Item Perabot", 14, 15);
+                doc.setFontSize(10);
+                doc.text(`Sekolah: ${currentSchoolType.toUpperCase()} | Blok: ${currentBlok}`, 14, 22);
+
+                const tableColumn = Object.keys(exportRows[0]);
+                const tableRows = exportRows.map(row => Object.values(row));
+
+                doc.autoTable({
+                    head: [tableColumn],
+                    body: tableRows,
+                    startY: 25,
+                    theme: 'grid',
+                    styles: { fontSize: 8 },
+                    headStyles: { fillColor: [11, 31, 54] }, 
+                    columnStyles: {
+                        7: { halign: 'center' }, 
+                        8: { halign: 'right' },  
+                        9: { halign: 'right' }   
+                    },
+                    didParseCell: function(data) {
+                        // Kenalpasti baris terakhir (Jumlah Besar) dan jadikan ia Bold
+                        if (data.row.index === tableRows.length - 1 && data.section === 'body') {
+                            data.cell.styles.fontStyle = 'bold';
+                            data.cell.styles.fillColor = [245, 246, 248]; // Latar belakang kelabu lembut
+                        }
+                    }
+                });
+
+                doc.save(`${fileName}.pdf`);
+            }
+        };
 
         document.addEventListener('DOMContentLoaded', loadData);
 
